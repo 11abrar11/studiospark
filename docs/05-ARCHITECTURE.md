@@ -1,472 +1,192 @@
-\# StudioSpark — System Architecture
+# StudioSpark — System Architecture
 
+**Version:** 1.1
 
+## 1. Architecture Overview
 
-\*\*Version:\*\* 1.0
+StudioSpark uses a **serverless, API-driven web architecture** split across three clear trust and execution boundaries:
 
+1. **User's Browser Runtime**: Hosts the React + TypeScript SPA, manages local persistence (`localStorage` and `IndexedDB`), composites 1280 × 720 thumbnails on HTML5 Canvas, and bundles complete release exports (`StudioSpark-*.zip`) directly via JSZip.
+2. **Netlify Cloud Infrastructure**: Delivers the compiled static application (`dist/`) from Netlify Hosting (CDN) and executes four stateless Netlify Functions v2 endpoints on demand (`generate-package`, `regenerate-section`, `generate-thumbnail`, `health`).
+3. **External AI Infrastructure**: Google Gemini API provides structured release-package text generation, and Cloudflare Workers AI provides thumbnail background image inference.
 
-
-\## 1. Architecture Overview
-
-
-
-StudioSpark follows a serverless, API-driven architecture.
-
-
-
-The frontend is hosted on Netlify.
-
-
-
-Netlify Functions provide secure backend endpoints.
-
-
-
-Google Gemini provides text generation.
-
-
-
-Cloudflare Workers AI provides image generation.
-
-
-
-The browser provides local persistence and thumbnail composition.
-
-
-
-\## 2. High-Level Architecture
-
-
+## 2. High-Level System Architecture
 
 ```mermaid
-
 flowchart TB
-
-&#x20;   U\["User"]
-
-&#x20;   B\["Browser - StudioSpark"]
-
-&#x20;   
-
-&#x20;   subgraph FRONTEND\["Frontend - React + TypeScript"]
-
-&#x20;       UI\["Dark Creative Studio UI"]
-
-&#x20;       BRIEF\["Creative Brief Builder"]
-
-&#x20;       RELEASE\["Release Workspace"]
-
-&#x20;       EDITOR\["Thumbnail Editor"]
-
-&#x20;       CANVAS\["Canvas Renderer"]
-
-&#x20;   end
-
-
-
-&#x20;   subgraph LOCAL\["Browser-Local Storage"]
-
-&#x20;       LS\[("localStorage<br/>Projects and text")]
-
-&#x20;       IDB\[("IndexedDB<br/>Images and Blobs")]
-
-&#x20;   end
-
-
-
-&#x20;   subgraph NETLIFY\["Netlify Infrastructure"]
-
-&#x20;       CDN\["Static Frontend Hosting"]
-
-&#x20;       F1\["generate-package"]
-
-&#x20;       F2\["regenerate-section"]
-
-&#x20;       F3\["generate-thumbnail"]
-
-&#x20;       F4\["health"]
-
-&#x20;       PROMPTS\["Server-Side Prompt Files"]
-
-&#x20;       VALIDATE\["Request and Response Validation"]
-
-&#x20;   end
-
-
-
-&#x20;   subgraph AI\["External AI Providers"]
-
-&#x20;       GEMINI\["Google Gemini API<br/>Text Generation"]
-
-&#x20;       CLOUDFLARE\["Cloudflare Workers AI<br/>FLUX.1 Schnell"]
-
-&#x20;   end
-
-
-
-&#x20;   U --> B
-
-&#x20;   B --> UI
-
-&#x20;   UI --> BRIEF
-
-&#x20;   UI --> RELEASE
-
-&#x20;   UI --> EDITOR
-
-&#x20;   EDITOR --> CANVAS
-
-
-
-&#x20;   BRIEF <--> LS
-
-&#x20;   RELEASE <--> LS
-
-&#x20;   EDITOR <--> IDB
-
-&#x20;   LS -. "Asset IDs" .-> IDB
-
-
-
-&#x20;   B --> CDN
-
-&#x20;   B --> F1
-
-&#x20;   B --> F2
-
-&#x20;   B --> F3
-
-&#x20;   B --> F4
-
-
-
-&#x20;   F1 --> VALIDATE
-
-&#x20;   F2 --> VALIDATE
-
-&#x20;   F3 --> VALIDATE
-
-
-
-&#x20;   VALIDATE --> PROMPTS
-
-&#x20;   F1 --> GEMINI
-
-&#x20;   F2 --> GEMINI
-
-&#x20;   F3 --> CLOUDFLARE
-
-
-
-&#x20;   GEMINI --> F1
-
-&#x20;   GEMINI --> F2
-
-&#x20;   CLOUDFLARE --> F3
-
-
-
-&#x20;   F1 --> B
-
-&#x20;   F2 --> B
-
-&#x20;   F3 --> B
-
-&#x20;   F4 --> B
-
+    subgraph USER["USER ENVIRONMENT"]
+        U["Creator"]
+    end
+
+    subgraph BROWSER["USER'S BROWSER RUNTIME"]
+        FE["StudioSpark Frontend<br/>React + TypeScript SPA"]
+        LS[("localStorage<br/>Project Metadata & Copy")]
+        IDB[("IndexedDB<br/>Original & Final Image Blobs")]
+        EDIT["Thumbnail Editor<br/>1280x720 HTML5 Canvas"]
+        ZIP["ZIP Package Export<br/>JSZip Archive Builder"]
+    end
+
+    subgraph NETLIFY["NETLIFY CLOUD"]
+        HOST["Netlify Hosting<br/>Static Asset CDN"]
+        FN["Netlify Functions<br/>/api/generate-package<br/>/api/regenerate-section<br/>/api/generate-thumbnail<br/>/api/health"]
+    end
+
+    subgraph EXTERNAL["EXTERNAL AI INFRASTRUCTURE"]
+        GEM["Google Gemini API<br/>Text & Structured JSON"]
+        CF["Cloudflare Workers AI<br/>FLUX.1 Schnell Inference"]
+    end
+
+    U -->|"Interacts with UI"| FE
+    HOST -->|"HTTPS Static Bundle"| FE
+    FE -->|"HTTPS /api/* JSON Requests"| FN
+    FN -->|"HTTPS Prompt + Schema"| GEM
+    FN -->|"HTTPS Image Prompt"| CF
+    GEM -->|"Structured JSON Response"| FN
+    CF -->|"Base64 Image Bytes"| FN
+    FN -->|"Validated JSON or Binary Image"| FE
+
+    FE <-->|"Read / Write Projects"| LS
+    FE <-->|"Read / Write Blobs"| IDB
+    FE -->|"Compose Typography & PNG"| EDIT
+    FE -->|"Bundle Copy + PNGs + JSON"| ZIP
+    EDIT -->|"Save Final 1280x720 PNG"| IDB
+    LS -.->|"Asset IDs & Settings"| ZIP
+    IDB -.->|"Artwork & PNG Blobs"| ZIP
+    ZIP -->|"Download .zip File"| U
+
+    classDef userEnv fill:#f3f4f6,stroke:#4b5563,color:#111827
+    classDef external fill:#e8f2ff,stroke:#4285f4,color:#17365d
+    classDef serverless fill:#e9f7ef,stroke:#239b56,color:#145a32
+    classDef browser fill:#f4ecf7,stroke:#8e44ad,color:#512e5f
+
+    class U userEnv
+    class GEM,CF external
+    class HOST,FN serverless
+    class FE,LS,IDB,EDIT,ZIP browser
 ```
 
-
-
-\## 3. Text Generation Flow
-
-
+## 3. Runtime Request Flow
 
 ```mermaid
-
 sequenceDiagram
+    autonumber
+    actor Creator
+    participant Browser as StudioSpark Browser
+    participant Storage as Browser Storage
+    participant Netlify as Netlify Functions
+    participant Gemini as Google Gemini API
+    participant Cloudflare as Cloudflare Workers AI
 
-&#x20;   actor User
+    Creator->>Browser: Enter creative brief and click Generate
+    Browser->>Storage: Persist draft brief in localStorage
+    Browser->>Netlify: POST /api/generate-package
+    Netlify->>Netlify: Validate origin, JSON payload limit, Zod schema
+    Netlify->>Gemini: Send server-side prompt + JSON schema
+    Gemini-->>Netlify: Return generated release package JSON
+    Netlify->>Netlify: Normalize and validate response schema
+    Netlify-->>Browser: Return 5 titles, description, tags, keywords, 3 concepts, comment
+    Browser->>Storage: Save release package in localStorage
 
-&#x20;   participant UI as StudioSpark Frontend
+    opt Single-Section Regeneration
+        Creator->>Browser: Click Regenerate on one section
+        Browser->>Netlify: POST /api/regenerate-section
+        Netlify->>Gemini: Send section prompt + brief context
+        Gemini-->>Netlify: Return updated section JSON
+        Netlify-->>Browser: Return validated section payload
+        Browser->>Storage: Replace only target section in localStorage
+    end
 
-&#x20;   participant LS as localStorage
+    Creator->>Browser: Select thumbnail concept and click Generate Artwork
+    Browser->>Netlify: POST /api/generate-thumbnail
+    Netlify->>Netlify: Validate request & build image generation prompt
+    Netlify->>Cloudflare: Send image inference request (FLUX.1 Schnell)
+    Cloudflare-->>Netlify: Return Base64-encoded image
+    Netlify->>Netlify: Decode Base64, validate image header & 4 MB cap
+    Netlify-->>Browser: Return binary image stream + metadata headers
+    Browser->>Storage: Store artwork Blob in IndexedDB (StudioSparkDB)
 
-&#x20;   participant NF as Netlify Function
+    Creator->>Browser: Edit copy, typography, alignment, and position
+    Browser->>Browser: Render live 1280x720 Canvas + preview reflection
+    Browser->>Storage: Save edits in localStorage & IndexedDB
 
-&#x20;   participant G as Gemini API
-
-
-
-&#x20;   User->>UI: Submit creative brief
-
-&#x20;   UI->>LS: Save project and brief
-
-&#x20;   UI->>NF: POST /api/generate-package
-
-&#x20;   NF->>NF: Validate request
-
-&#x20;   NF->>NF: Load text system prompt
-
-&#x20;   NF->>G: Send generation request
-
-&#x20;   G-->>NF: Structured JSON response
-
-&#x20;   NF->>NF: Validate output schema
-
-&#x20;   NF-->>UI: Return release package
-
-&#x20;   UI->>LS: Save generated content
-
-&#x20;   UI-->>User: Display editable workspace
-
+    Creator->>Browser: Click Export Complete Project
+    Browser->>Storage: Load latest project record & image Blobs
+    Browser->>Browser: Render clean 1280x720 PNG & build ZIP via JSZip
+    Browser-->>Creator: Download StudioSpark-Project-Name.zip
 ```
 
-
-
-\## 4. Thumbnail Generation Flow
-
-
+## 4. Infrastructure Responsibility Breakdown
 
 ```mermaid
+flowchart LR
+    subgraph MANAGED["MANAGED CLOUD SERVICES"]
+        N["Netlify<br/>Static Hosting + On-Demand Functions"]
+        G["Google<br/>Gemini Text Inference API"]
+        C["Cloudflare<br/>Workers AI Image Inference"]
+    end
 
-sequenceDiagram
+    subgraph LOCAL["USER'S BROWSER"]
+        P["Application Interface<br/>React 19 SPA"]
+        S["Project Storage<br/>localStorage + IndexedDB"]
+        T["Thumbnail Editing<br/>1280x720 Canvas"]
+        E["ZIP Export<br/>Client-Side JSZip"]
+    end
 
-&#x20;   actor User
-
-&#x20;   participant UI as StudioSpark Frontend
-
-&#x20;   participant NF as Netlify Function
-
-&#x20;   participant CF as Cloudflare Workers AI
-
-&#x20;   participant IDB as IndexedDB
-
-
-
-&#x20;   User->>UI: Select thumbnail concept
-
-&#x20;   User->>UI: Click Generate Artwork
-
-&#x20;   UI->>NF: POST /api/generate-thumbnail
-
-&#x20;   NF->>NF: Validate request
-
-&#x20;   NF->>NF: Load image system prompt
-
-&#x20;   NF->>CF: Send image generation prompt
-
-&#x20;   CF-->>NF: Return Base64 image
-
-&#x20;   NF->>NF: Decode and validate image
-
-&#x20;   NF-->>UI: Return binary image
-
-&#x20;   UI->>IDB: Save image Blob
-
-&#x20;   UI->>UI: Load artwork into editor
-
-&#x20;   UI-->>User: Display artwork and reflection
-
+    P <-->|"HTTPS Static Assets & /api/* Calls"| N
+    N <-->|"Text & Section API"| G
+    N <-->|"Image Generation API"| C
+    P <--> S
+    P --> T
+    T --> S
+    P --> E
+    S -.->|"Project Data & Blobs"| E
 ```
 
+## 5. Architecture Explanation
 
+- **No dedicated application server:** Netlify hosts the built frontend (`dist/`) and invokes `netlify/functions/` handlers on demand over HTTPS via `/api/*` redirects configured in `netlify.toml`.
+- **No dedicated GPU:** Generative text and image workloads are executed on managed inference platforms operated by Google Gemini and Cloudflare Workers AI.
+- **No self-hosted AI models:** AI models are consumed strictly over HTTPS APIs (`@google/genai` and Cloudflare Workers AI REST API) with credentials isolated on the server side.
+- **No always-running backend:** Functions are stateless and ephemeral (`generate-package`, `regenerate-section`, `generate-thumbnail`, `health`). During local development, `vite.config.ts` provides a dev middleware bridge to execute the exact `netlify/functions/*.js` handlers without exposing server env vars to client bundles.
+- **No separate image-processing server:** Scaling, cover cropping, typography composition, contrast shadows/outlines, preview-only reflection, and `1280 × 720` PNG export execute client-side on HTML5 Canvas (`src/features/thumbnail-studio/canvasRenderer.ts`).
+- **No separate export server:** Complete project bundling (`README.txt`, `project-data.json`, `Release-Package/*.txt`, `Thumbnail/thumbnail-settings.json`, `original-generated-artwork.png`, `final-thumbnail.png`) executes directly in the browser via JSZip (`src/lib/export/projectZipExport.ts`).
+- **Browser-based persistence:** `localStorage` stores project metadata, creative briefs, release packages, and preferences (`studiospark:projects`, `studiospark:preferences`), while `IndexedDB` (`StudioSparkDB`) stores image blobs (`assets`, `editorCache`).
 
-\## 5. Thumbnail Export Flow
+### Important Architectural Clarification
 
+Do **not** describe StudioSpark as completely server-free.
 
+StudioSpark uses a **serverless architecture** that delegates server operations to managed cloud infrastructure:
+- **Netlify** provisions and runs the serverless execution environment for API endpoints and serves the static application over HTTPS.
+- **Google** and **Cloudflare** operate the compute and GPU clusters behind Gemini and Workers AI inference.
 
-```mermaid
+What changes is operational ownership: the application team does not provision, configure, or maintain dedicated web servers, databases, image workers, or GPU instances.
 
-flowchart TD
+## 6. Implemented Module & Endpoint Mapping
 
-&#x20;   A\["User edits thumbnail"]
+| Component | Location | Responsibility |
+|---|---|---|
+| API Client | `src/lib/api/client.ts` | Calls same-origin `/api/*` routes and normalizes errors |
+| Structured Storage | `src/lib/storage/localStorageRepo.ts` | Persists projects & preferences in `localStorage` |
+| Binary Storage | `src/lib/storage/indexedDbRepo.ts` | Persists original & exported image Blobs in `IndexedDB` |
+| Thumbnail Renderer | `src/features/thumbnail-studio/canvasRenderer.ts` | Renders `1280 × 720` canvas composition and PNG export |
+| Complete ZIP Exporter | `src/lib/export/projectZipExport.ts` | Bundles release copy, artwork, settings, and metadata via JSZip |
+| Package Generation | `netlify/functions/generate-package.js` | Validates brief, calls Gemini, validates output with Zod |
+| Section Regeneration | `netlify/functions/regenerate-section.js` | Regenerates one release section independently |
+| Artwork Generation | `netlify/functions/generate-thumbnail.js` | Calls Cloudflare Workers AI and validates image header/size |
+| Health Probe | `netlify/functions/health.js` | Returns minimal operational status with zero secret exposure |
+| Security Helpers | `netlify/functions/_shared/` | Origin checks, JSON body limits, Zod schemas, optional Turnstile verification |
 
-&#x20;   B\["Canvas preview updates"]
+## 7. Trust Boundaries
 
-&#x20;   C\["User clicks Export"]
+- **User's Browser (Untrusted):** Contains React UI, `localStorage`, and `IndexedDB`. Never stores API keys or provider credentials; `VITE_*` secrets are prohibited.
+- **Netlify Functions (Trusted Integration Layer):** Holds server-side credentials, enforces `isAllowedOrigin`, payload size/MIME checks (`32 KB` JSON limit), optional `TURNSTILE_SECRET_KEY` check, prompt construction, and strict Zod output validation.
+- **External AI Providers (Untrusted Third-Party Output):** All Gemini JSON and Cloudflare Workers AI image payloads are validated on the server before reaching the browser.
 
-&#x20;   D\["Create 1280 x 720 export canvas"]
+## 8. Future Extension Points
 
-&#x20;   E\["Draw artwork"]
+Out of scope for Version 1, though isolated cleanly by storage repositories and API interfaces:
 
-&#x20;   F\["Draw text and supported elements"]
-
-&#x20;   G\["Export PNG Blob"]
-
-&#x20;   H\["Save final asset to IndexedDB"]
-
-&#x20;   I\["Trigger browser download"]
-
-&#x20;   J\["Animate in-app download indicator"]
-
-&#x20;   K\["Show success notification"]
-
-
-
-&#x20;   A --> B --> C --> D --> E --> F --> G
-
-&#x20;   G --> H
-
-&#x20;   G --> I
-
-&#x20;   I --> J --> K
-
-```
-
-
-
-\## 6. Data Flow
-
-
-
-\### Project creation
-
-
-
-Creative Brief → Frontend Validation → localStorage.
-
-
-
-\### Text generation
-
-
-
-Creative Brief → Netlify Function → Gemini → Zod Validation → Frontend → localStorage.
-
-
-
-\### Image generation
-
-
-
-Selected Concept → Netlify Function → Cloudflare → Binary Image → Frontend → IndexedDB.
-
-
-
-\### Thumbnail export
-
-
-
-Artwork + Typography → Canvas Renderer → PNG Blob → IndexedDB + Browser Download.
-
-
-
-\## 7. Trust Boundaries
-
-
-
-\### Browser
-
-
-
-Untrusted environment.
-
-
-
-Never place private API keys or provider credentials here.
-
-
-
-\### Netlify Functions
-
-
-
-Trusted server-side integration layer.
-
-
-
-Validate all incoming requests and all provider responses.
-
-
-
-\### External AI providers
-
-
-
-Third-party services.
-
-
-
-Treat all returned content as untrusted until validated.
-
-
-
-\### Browser storage
-
-
-
-User-controlled local storage.
-
-
-
-Do not treat locally stored project data as trusted input when it is submitted to backend functions.
-
-
-
-\## 8. Infrastructure Summary
-
-
-
-| Component | Responsibility |
-
-|---|---|
-
-| Netlify CDN | Serve frontend |
-
-| Netlify Functions | Secure backend operations |
-
-| Gemini | Text inference |
-
-| Cloudflare Workers AI | Image inference |
-
-| localStorage | Text and project persistence |
-
-| IndexedDB | Binary asset persistence |
-
-| Canvas | Thumbnail rendering |
-
-
-
-\## 9. Deployment Architecture
-
-
-
-The frontend and serverless functions are deployed from the same GitHub repository.
-
-
-
-The AI providers remain external.
-
-
-
-No dedicated server, database server or GPU server is maintained by StudioSpark.
-
-
-
-\## 10. Future Extension Points
-
-
-
-If the product evolves, the architecture can later support:
-
-
-
-\- Cloud project synchronisation.
-
-\- User accounts.
-
-\- PostgreSQL.
-
-\- Cloud object storage.
-
-\- Additional image providers.
-
-\- Background generation jobs.
-
-\- Team collaboration.
-
-
-
-These are not part of Version 1.
-
+- User authentication and cloud project synchronization
+- Managed relational database and object storage for cross-device assets
+- Additional AI text/image providers behind `netlify/functions/_shared/providers/`

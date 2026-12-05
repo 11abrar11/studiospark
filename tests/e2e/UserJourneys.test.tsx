@@ -89,7 +89,12 @@ describe('Phase 9 End-to-End Journeys', () => {
 
     // Manually edit description
     const descArea = screen.getByLabelText('YouTube video description') as HTMLTextAreaElement;
+    await user.click(descArea);
     await user.clear(descArea);
+    if (descArea.value !== '') {
+      descArea.setSelectionRange(0, descArea.value.length);
+      await user.keyboard('{Backspace}');
+    }
     await waitFor(() => expect(descArea.value).toBe(''), { timeout: 3000 });
     await user.type(descArea, 'My custom edited release description.');
 
