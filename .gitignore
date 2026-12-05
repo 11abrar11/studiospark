@@ -1,0 +1,18 @@
+# Environment secrets
+.env
+.env.local
+.env.*.local
+
+# Netlify local state
+.netlify/
+
+# Dependencies and build outputs
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+
+# OS and editor artifacts
+.DS_Store
+Thumbs.db
+*.log

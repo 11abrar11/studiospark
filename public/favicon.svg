@@ -1,0 +1,113 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="64" height="64">
+  <defs>
+    
+    <radialGradient id="bgGlow" cx="46%" cy="54%" r="48%">
+      <stop offset="0%" stop-color="#3F7A06" stop-opacity="0.55" />
+      <stop offset="60%" stop-color="#111F04" stop-opacity="0.2" />
+      <stop offset="100%" stop-color="#050803" stop-opacity="0" />
+    </radialGradient>
+
+    
+    <linearGradient id="leftWall" x1="5%" y1="35%" x2="75%" y2="55%">
+      <stop offset="0%" stop-color="#8CE600" />
+      <stop offset="35%" stop-color="#3E7505" />
+      <stop offset="78%" stop-color="#193003" />
+      <stop offset="100%" stop-color="#2B4D06" />
+    </linearGradient>
+
+    
+    <linearGradient id="rightWall" x1="15%" y1="15%" x2="90%" y2="85%">
+      <stop offset="0%" stop-color="#1E2B14" />
+      <stop offset="50%" stop-color="#2E3F1C" />
+      <stop offset="85%" stop-color="#537819" />
+      <stop offset="100%" stop-color="#9BE820" />
+    </linearGradient>
+
+    
+    <linearGradient id="topRibbon" x1="10%" y1="10%" x2="95%" y2="90%">
+      <stop offset="0%" stop-color="#F7FFA6" />
+      <stop offset="38%" stop-color="#C8FF1A" />
+      <stop offset="82%" stop-color="#8BE600" />
+      <stop offset="100%" stop-color="#65BA00" />
+    </linearGradient>
+
+    
+    <linearGradient id="bottomRibbon" x1="5%" y1="15%" x2="90%" y2="85%">
+      <stop offset="0%" stop-color="#EEFF70" />
+      <stop offset="35%" stop-color="#B8FF00" />
+      <stop offset="78%" stop-color="#6AC400" />
+      <stop offset="100%" stop-color="#3D7A04" />
+    </linearGradient>
+
+    
+    <linearGradient id="playGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#E4FF54" />
+      <stop offset="55%" stop-color="#A8F500" />
+      <stop offset="100%" stop-color="#6EC700" />
+    </linearGradient>
+
+    
+    <radialGradient id="sparkGrad" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="30%" stop-color="#F6FF9E" />
+      <stop offset="100%" stop-color="#A6F000" />
+    </radialGradient>
+  </defs>
+
+  
+  <rect width="100" height="100" rx="20" fill="#050803" />
+  <rect width="100" height="100" rx="20" fill="url(#bgGlow)" />
+
+  
+  <path d="M 18 23
+           C 5 31, 3 44, 12 53
+           C 17 58, 24 61, 32 65
+           C 22 57, 20 46, 26 39
+           C 33 32, 48 36, 73 49
+           L 76 45
+           L 25 22 Z" fill="url(#leftWall)" stroke="#A2F527" stroke-opacity="0.55" stroke-width="0.8" />
+
+  
+  <path d="M 18 23
+           C 25 18, 34 17, 42 20
+           L 75 34
+           C 81 37, 82 43, 78 47
+           C 75 50, 72 49, 68 46
+           L 29 25
+           C 24 22.5, 20.5 22.5, 18 23 Z" fill="url(#topRibbon)" stroke="#FAFFCC" stroke-opacity="0.8" stroke-width="0.9" />
+
+  
+  <path d="M 64 52
+           C 79 58, 86 65, 84 74
+           C 82 81, 74 86, 60 89
+           L 44 95
+           L 43 74
+           C 58 75, 67 69, 67 60
+           C 67 56, 66 54, 64 52 Z" fill="url(#rightWall)" stroke="#B6FA3E" stroke-opacity="0.75" stroke-width="1" />
+
+  
+  <path d="M 11 79
+           C 8 74, 10 67, 16 65
+           C 20 64, 24 66, 29 68
+           L 61 82
+           C 67 84.5, 72 84, 76 81
+           C 70 86.5, 57 91, 46 95
+           C 43.5 96, 41 95.5, 37 93.5
+           L 15 83
+           C 13 82, 12 80.5, 11 79 Z" fill="url(#bottomRibbon)" stroke="#FAFFCC" stroke-opacity="0.8" stroke-width="0.9" />
+
+  
+  <path d="M 36.5 45.2
+           Q 36.5 42.5, 38.9 43.8
+           L 55.6 52.8
+           Q 58 54, 55.6 55.2
+           L 38.9 64.2
+           Q 36.5 65.5, 36.5 62.8 Z" fill="url(#playGrad)" />
+
+  
+  <path d="M 84 8
+           C 84.2 21.8, 85.2 22.8, 98 23
+           C 85.2 23.2, 84.2 24.2, 84 38
+           C 83.8 24.2, 82.8 23.2, 70 23
+           C 82.8 22.8, 83.8 21.8, 84 8 Z" fill="url(#sparkGrad)" />
+</svg>
